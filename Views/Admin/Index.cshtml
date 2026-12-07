@@ -1,0 +1,104 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin dashboard";
+    var maxStatus = Math.Max(1, Model.StatusCounts.Max(s => s.Count));
+    var maxDept = Math.Max(1, Model.DepartmentCounts.Any() ? Model.DepartmentCounts.Max(d => d.Total) : 1);
+}
+<div class="page-head fade-up">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="text-muted mb-0">A quick look at how queries are moving.</p>
+    </div>
+    <a asp-action="Queries" class="btn btn-primary"><i class="bi bi-collection me-1"></i>All queries</a>
+</div>
+
+<div class="row g-3 mb-4 stagger">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card card-soft">
+            <div class="icon-bubble bubble-indigo"><i class="bi bi-collection"></i></div>
+            <div><div class="stat-value" data-count="@Model.TotalQueries">@Model.TotalQueries</div><div class="stat-label">Total queries</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="Queries" asp-route-departmentId="0" asp-route-status="Submitted" class="text-decoration-none text-reset">
+            <div class="stat-card card-soft card-hover">
+                <div class="icon-bubble bubble-amber"><i class="bi bi-inbox"></i></div>
+                <div><div class="stat-value" data-count="@Model.UnassignedQueries">@Model.UnassignedQueries</div><div class="stat-label">Need a department</div></div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card card-soft">
+            <div class="icon-bubble bubble-teal"><i class="bi bi-hourglass-split"></i></div>
+            <div><div class="stat-value" data-count="@Model.OpenQueries">@Model.OpenQueries</div><div class="stat-label">Open queries</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-action="Users" class="text-decoration-none text-reset">
+            <div class="stat-card card-soft card-hover">
+                <div class="icon-bubble bubble-rose"><i class="bi bi-people"></i></div>
+                <div><div class="stat-value" data-count="@(Model.StudentCount + Model.StaffCount)">@(Model.StudentCount + Model.StaffCount)</div><div class="stat-label">@Model.StudentCount students · @Model.StaffCount staff</div></div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card-soft p-3 p-md-4 h-100 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Queries per status</h2>
+            @foreach (var s in Model.StatusCounts)
+            {
+                var pct = (int)Math.Round(100.0 * s.Count / maxStatus);
+                <a asp-action="Queries" asp-route-status="@s.Status" class="bar-row text-decoration-none text-reset">
+                    <span class="bar-label"><partial name="_StatusBadge" model="s.Status" /></span>
+                    <span class="bar-track"><span class="bar-fill fill-@s.Status.ToString().ToLowerInvariant()" style="--w:@(pct)%"></span></span>
+                    <span class="bar-count">@s.Count</span>
+                </a>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card-soft p-3 p-md-4 h-100 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Queries per department</h2>
+            @if (!Model.DepartmentCounts.Any())
+            {
+                <p class="text-muted mb-0">No departments yet.</p>
+            }
+            @foreach (var d in Model.DepartmentCounts)
+            {
+                var pct = (int)Math.Round(100.0 * d.Total / maxDept);
+                <div class="bar-row">
+                    <span class="bar-label dept-label">@d.Name</span>
+                    <span class="bar-track"><span class="bar-fill fill-dept" style="--w:@(pct)%"></span></span>
+                    <span class="bar-count">@d.Total <small class="text-muted">(@d.Open open)</small></span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card-soft table-card fade-up">
+    <div class="d-flex justify-content-between align-items-center p-3 pb-2">
+        <h2 class="h6 text-uppercase text-muted mb-0">Latest queries</h2>
+        <a asp-action="Queries" class="small">View all</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-modern align-middle mb-0">
+            <thead><tr><th>Query</th><th>Student</th><th>Department</th><th>Status</th><th>Priority</th><th>Date</th></tr></thead>
+            <tbody>
+                @foreach (var q in Model.RecentQueries)
+                {
+                    <tr class="row-link" data-href="@Url.Action("QueryDetails", new { id = q.Id })">
+                        <td><a asp-action="QueryDetails" asp-route-id="@q.Id" class="fw-semibold text-decoration-none">@q.Title</a></td>
+                        <td>@q.StudentName</td>
+                        <td>@(q.DepartmentName ?? "Not assigned")</td>
+                        <td><partial name="_StatusBadge" model="q.Status" /></td>
+                        <td><partial name="_PriorityBadge" model="q.Priority" /></td>
+                        <td class="text-nowrap">@q.CreatedOn.ToString("dd MMM yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

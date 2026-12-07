@@ -1,0 +1,19 @@
+@model int
+@{
+    ViewData["Title"] = Model == 404 ? "Page not found" : "Something went wrong";
+}
+<div class="empty card-soft mx-auto fade-up" style="max-width:520px">
+    <div class="empty-icon"><i class="bi @(Model == 404 ? "bi-compass" : "bi-exclamation-octagon")"></i></div>
+    <h1 class="h3 mb-2">@(Model == 404 ? "We could not find that page" : "Something went wrong")</h1>
+    <p class="text-muted mb-4">
+        @if (Model == 404)
+        {
+            <text>The page or query you are looking for does not exist, or you do not have access to it.</text>
+        }
+        else
+        {
+            <text>An unexpected error happened (code @Model). Please try again.</text>
+        }
+    </p>
+    <a class="btn btn-primary" asp-controller="Home" asp-action="Index"><i class="bi bi-house me-1"></i>Back to home</a>
+</div>

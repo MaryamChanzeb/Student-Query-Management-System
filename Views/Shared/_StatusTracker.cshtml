@@ -1,0 +1,16 @@
+@model QueryStatus
+@{
+    var steps = Enum.GetValues<QueryStatus>();
+    var current = (int)Model;
+}
+<ol class="tracker">
+    @foreach (var step in steps)
+    {
+        var index = (int)step;
+        var state = index < current ? "done" : index == current ? "current" : "todo";
+        <li class="tracker-step @state">
+            <span class="tracker-dot">@if (index < current) {<i class="bi bi-check-lg"></i>}</span>
+            <span class="tracker-label">@step.Label()</span>
+        </li>
+    }
+</ol>

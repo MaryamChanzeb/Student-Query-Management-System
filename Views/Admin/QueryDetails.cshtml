@@ -1,0 +1,98 @@
+@model AdminQueryDetailsViewModel
+@{
+    var d = Model.Details;
+    ViewData["Title"] = "Query #" + d.Id;
+}
+<div class="page-head fade-up">
+    <div>
+        <a asp-action="Queries" class="back-link"><i class="bi bi-arrow-left"></i> All queries</a>
+        <h1 class="page-title">@d.Title</h1>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <partial name="_StatusBadge" model="d.Status" />
+            <partial name="_PriorityBadge" model="d.Priority" />
+            <span class="text-muted small">#@d.Id · @d.StudentName · @d.CreatedOn.TimeAgo()</span>
+        </div>
+    </div>
+    @if (d.CanClose)
+    {
+        <form asp-action="CloseQuery" asp-route-id="@d.Id" method="post" data-confirm="Close this query? No more messages can be added afterwards.">
+            <button type="submit" class="btn btn-outline-dark"><i class="bi bi-lock me-1"></i>Close query</button>
+        </form>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <div class="admin-note small mb-3"><i class="bi bi-eye me-1"></i>Admin view: internal staff notes are visible here (dashed amber bubbles).</div>
+            <partial name="_Conversation" model="d" />
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        @if (d.CanAssign)
+        {
+            <div class="card-soft p-3 p-md-4 mb-3 fade-up">
+                <h2 class="h6 text-uppercase text-muted mb-3">@(d.DepartmentId.HasValue ? "Reassign query" : "Assign to a department")</h2>
+                <form asp-action="AssignQuery" method="post">
+                    <input type="hidden" name="QueryId" value="@d.Id" />
+                    <div class="mb-3">
+                        <label class="form-label" for="deptSelect">Department</label>
+                        <select name="DepartmentId" id="deptSelect" class="form-select" required>
+                            <option value="">Choose a department…</option>
+                            @foreach (var dept in Model.Assign.Departments)
+                            {
+                                <option value="@dept.Value" selected="@(Model.Assign.DepartmentId.ToString() == dept.Value)">@dept.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="staffSelect">Staff member <span class="text-muted">(optional)</span></label>
+                        <select name="AssignedStaffId" id="staffSelect" class="form-select">
+                            <option value="">Let the department pick it up</option>
+                            @foreach (var s in Model.Assign.Staff)
+                            {
+                                <option value="@s.Id" data-dept="@s.DepartmentId" selected="@(Model.Assign.AssignedStaffId == s.Id)">@s.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-check me-1"></i>Save assignment</button>
+                </form>
+            </div>
+        }
+
+        <div class="card-soft p-3 p-md-4 mb-3 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Progress</h2>
+            <partial name="_StatusTracker" model="d.Status" />
+        </div>
+
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Details</h2>
+            <partial name="_QueryInfo" model="d" />
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Show only the staff members that belong to the chosen department.
+        (function () {
+            var dept = document.getElementById('deptSelect');
+            var staff = document.getElementById('staffSelect');
+            if (!dept || !staff) return;
+            function filterStaff() {
+                var selected = staff.value;
+                Array.prototype.forEach.call(staff.options, function (opt) {
+                    if (!opt.value) { opt.hidden = false; return; }
+                    var match = opt.getAttribute('data-dept') === dept.value;
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                });
+                var current = staff.options[staff.selectedIndex];
+                if (current && current.disabled) staff.value = '';
+            }
+            dept.addEventListener('change', filterStaff);
+            filterStaff();
+        })();
+    </script>
+}

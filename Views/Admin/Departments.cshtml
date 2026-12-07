@@ -1,0 +1,65 @@
+@model DepartmentsPageViewModel
+@{
+    ViewData["Title"] = "Departments";
+}
+<div class="page-head fade-up">
+    <div>
+        <h1 class="page-title">Departments</h1>
+        <p class="text-muted mb-0">Queries are assigned to these departments.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-soft table-card fade-up">
+            <div class="table-responsive">
+                <table class="table table-modern align-middle mb-0">
+                    <thead><tr><th>Department</th><th>Staff</th><th>Queries</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.Departments)
+                        {
+                            <tr>
+                                <td><div class="fw-semibold">@d.Name</div><div class="small text-muted">@d.Description</div></td>
+                                <td>@d.StaffCount</td>
+                                <td>@d.QueryCount</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="EditDepartment" asp-route-id="@d.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                                    <form asp-action="DeleteDepartment" asp-route-id="@d.Id" method="post" class="d-inline" data-confirm="Delete the department &quot;@d.Name&quot;?">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Departments.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-4">No departments yet. Add the first one.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Add a department</h2>
+            <form asp-action="CreateDepartment" method="post" novalidate>
+                <div class="mb-3">
+                    <label asp-for="Form.Name" class="form-label"></label>
+                    <input asp-for="Form.Name" class="form-control" />
+                    <span asp-validation-for="Form.Name" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Form.Description" class="form-label"></label>
+                    <textarea asp-for="Form.Description" rows="3" class="form-control"></textarea>
+                    <span asp-validation-for="Form.Description" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg me-1"></i>Add department</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

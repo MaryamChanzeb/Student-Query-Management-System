@@ -1,0 +1,123 @@
+@model StaffDashboardViewModel
+@{
+    ViewData["Title"] = "Department Queries";
+}
+<div class="page-head fade-up">
+    <div>
+        <h1 class="page-title">Department Queries</h1>
+        <p class="text-muted mb-0">
+            @if (Model.HasDepartment)
+            {
+                <i class="bi bi-building me-1"></i><span>@Model.DepartmentName</span>
+            }
+            else
+            {
+                <span>No department yet</span>
+            }
+        </p>
+    </div>
+</div>
+
+@if (!Model.HasDepartment)
+{
+    <div class="empty card-soft fade-up">
+        <div class="empty-icon"><i class="bi bi-building-exclamation"></i></div>
+        <h2 class="h5">You are not assigned to a department yet</h2>
+        <p class="text-muted mb-0">Please ask the administrator to assign you to a department. Queries will appear here afterwards.</p>
+    </div>
+    return;
+}
+
+<div class="row g-3 mb-4 stagger">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card card-soft">
+            <div class="icon-bubble bubble-indigo"><i class="bi bi-envelope-open"></i></div>
+            <div><div class="stat-value" data-count="@Model.OpenCount">@Model.OpenCount</div><div class="stat-label">Open queries</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card card-soft">
+            <div class="icon-bubble bubble-rose"><i class="bi bi-exclamation-diamond"></i></div>
+            <div><div class="stat-value" data-count="@Model.HighPriorityOpenCount">@Model.HighPriorityOpenCount</div><div class="stat-label">High priority open</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card card-soft">
+            <div class="icon-bubble bubble-teal"><i class="bi bi-check2-circle"></i></div>
+            <div><div class="stat-value" data-count="@Model.ResolvedCount">@Model.ResolvedCount</div><div class="stat-label">Resolved</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card card-soft">
+            <div class="icon-bubble bubble-amber"><i class="bi bi-collection"></i></div>
+            <div><div class="stat-value" data-count="@Model.TotalCount">@Model.TotalCount</div><div class="stat-label">All department queries</div></div>
+        </div>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="filter-bar card-soft fade-up">
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-4 col-md-3">
+            <label class="form-label small mb-1" for="status">Status</label>
+            <select name="status" id="status" class="form-select form-select-sm">
+                <option value="">All statuses</option>
+                @foreach (var s in Enum.GetValues<QueryStatus>())
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s.Label()</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <label class="form-label small mb-1" for="priority">Priority</label>
+            <select name="priority" id="priority" class="form-select form-select-sm">
+                <option value="">All priorities</option>
+                @foreach (var p in Enum.GetValues<QueryPriority>())
+                {
+                    <option value="@p" selected="@(Model.Priority == p)">@p</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-4 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm px-3"><i class="bi bi-funnel me-1"></i>Filter</button>
+            <a asp-action="Index" class="btn btn-light btn-sm">Reset</a>
+        </div>
+    </div>
+</form>
+
+@if (!Model.Queries.Any())
+{
+    <div class="empty card-soft mt-3 fade-up">
+        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+        <h2 class="h5">No queries found</h2>
+        <p class="text-muted mb-0">Nothing matches these filters right now.</p>
+    </div>
+}
+else
+{
+    <div class="card-soft table-card mt-3 fade-up">
+        <div class="table-responsive">
+            <table class="table table-modern align-middle mb-0">
+                <thead>
+                    <tr><th>Query</th><th>Student</th><th>Status</th><th>Priority</th><th>Handled by</th><th>Date</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var q in Model.Queries)
+                    {
+                        <tr class="row-link" data-href="@Url.Action("Details", new { id = q.Id })">
+                            <td>
+                                <a asp-action="Details" asp-route-id="@q.Id" class="fw-semibold text-decoration-none">@q.Title</a>
+                                <div class="small text-muted">#@q.Id · @q.CategoryName</div>
+                            </td>
+                            <td>@q.StudentName<div class="small text-muted">@q.StudentRegNo</div></td>
+                            <td><partial name="_StatusBadge" model="q.Status" /></td>
+                            <td><partial name="_PriorityBadge" model="q.Priority" /></td>
+                            <td>@(q.AssignedStaffName ?? "—")</td>
+                            <td class="text-nowrap">@q.CreatedOn.ToString("dd MMM yyyy")</td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@q.Id" class="btn btn-sm btn-outline-primary">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

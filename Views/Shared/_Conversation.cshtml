@@ -1,0 +1,35 @@
+@model QueryDetailsViewModel
+@* The first bubble is the original query written by the student; replies follow in time order. *@
+<div class="thread">
+    <div class="msg @(Model.ViewerRole == Roles.Student ? "mine" : "")">
+        <span class="avatar role-student">@UiHelpers.Initials(Model.StudentName)</span>
+        <div class="msg-bubble">
+            <div class="msg-meta">
+                <strong>@Model.StudentName</strong>
+                <span class="pill role-pill role-student">Student</span>
+                <span class="msg-time">@Model.CreatedOn.ToString("dd MMM, hh:mm tt")</span>
+            </div>
+            <div class="msg-body">@Model.Description</div>
+        </div>
+    </div>
+
+    @foreach (var m in Model.Messages)
+    {
+        var mine = m.SenderRole == Model.ViewerRole && Model.ViewerRole != Roles.Admin;
+        <div class="msg @(mine ? "mine" : "") @(m.IsInternalNote ? "internal" : "")">
+            <span class="avatar role-@m.SenderRole.ToLowerInvariant()">@UiHelpers.Initials(m.SenderName)</span>
+            <div class="msg-bubble">
+                <div class="msg-meta">
+                    <strong>@m.SenderName</strong>
+                    <span class="pill role-pill role-@m.SenderRole.ToLowerInvariant()">@m.SenderRole</span>
+                    @if (m.IsInternalNote)
+                    {
+                        <span class="pill note-pill"><i class="bi bi-eye-slash"></i>Internal note</span>
+                    }
+                    <span class="msg-time">@m.CreatedOn.ToString("dd MMM, hh:mm tt")</span>
+                </div>
+                <div class="msg-body">@m.Message</div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,68 @@
+@model QueryDetailsViewModel
+@{
+    ViewData["Title"] = "Query #" + Model.Id;
+    ViewData["ShowInternal"] = true;
+    ViewData["SubmitLabel"] = "Send";
+    ViewData["Placeholder"] = "Reply to the student, or switch on 'Internal note' for a private note…";
+}
+<div class="page-head fade-up">
+    <div>
+        <a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> Department queries</a>
+        <h1 class="page-title">@Model.Title</h1>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <partial name="_StatusBadge" model="Model.Status" />
+            <partial name="_PriorityBadge" model="Model.Priority" />
+            <span class="text-muted small">#@Model.Id · @Model.StudentName · @Model.CreatedOn.TimeAgo()</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <partial name="_Conversation" model="Model" />
+
+            <hr class="my-4" />
+            @if (Model.CanReply)
+            {
+                <partial name="_ReplyForm" model="Model.Reply" />
+            }
+            else
+            {
+                <div class="closed-note"><i class="bi bi-lock me-2"></i>This query is closed. No more messages can be added.</div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        @if (Model.CanChangeStatus)
+        {
+            <div class="card-soft p-3 p-md-4 mb-3 fade-up">
+                <h2 class="h6 text-uppercase text-muted mb-3">Update status</h2>
+                <form asp-action="UpdateStatus" method="post" class="d-flex gap-2">
+                    <input type="hidden" name="QueryId" value="@Model.Id" />
+                    <select name="Status" class="form-select" aria-label="New status">
+                        <option value="InProgress" selected="@(Model.Status != QueryStatus.Resolved)">In Progress</option>
+                        <option value="Resolved" selected="@(Model.Status == QueryStatus.Resolved)">Resolved</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </form>
+                <p class="small text-muted mt-2 mb-0">The student closes the query once they are happy with the answer.</p>
+            </div>
+        }
+
+        <div class="card-soft p-3 p-md-4 mb-3 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Progress</h2>
+            <partial name="_StatusTracker" model="Model.Status" />
+        </div>
+
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Details</h2>
+            <partial name="_QueryInfo" model="Model" />
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

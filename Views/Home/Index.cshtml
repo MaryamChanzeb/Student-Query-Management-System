@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Welcome";
+}
+<section class="hero card-soft fade-up">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="pill role-pill role-staff mb-3"><i class="bi bi-mortarboard-fill"></i>University help desk</span>
+            <h1 class="hero-title">Ask once. Track every answer.</h1>
+            <p class="lead text-muted mb-4">
+                Submit your question about admissions, fees, exams, results, hostels or timetables.
+                The right department answers it, and you can see its status at every step.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary btn-lg px-4" asp-controller="Account" asp-action="Login"><i class="bi bi-box-arrow-in-right me-2"></i>Sign in</a>
+                <a class="btn btn-outline-primary btn-lg px-4" asp-controller="Account" asp-action="Register">Create student account</a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="hero-steps">
+                <div class="hero-step"><span class="tracker-dot done"><i class="bi bi-send"></i></span><div><strong>Submitted</strong><small>You write your query</small></div></div>
+                <div class="hero-step"><span class="tracker-dot done"><i class="bi bi-person-check"></i></span><div><strong>Assigned</strong><small>It reaches a department</small></div></div>
+                <div class="hero-step"><span class="tracker-dot current"><i class="bi bi-hourglass-split"></i></span><div><strong>In Progress</strong><small>Staff work on it</small></div></div>
+                <div class="hero-step"><span class="tracker-dot todo"><i class="bi bi-check2-circle"></i></span><div><strong>Resolved</strong><small>You get the final answer</small></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-3 mt-1 stagger">
+    <div class="col-md-4">
+        <div class="card-soft card-hover p-4 h-100">
+            <div class="icon-bubble bubble-indigo mb-3"><i class="bi bi-person-workspace"></i></div>
+            <h2 class="h5">For students</h2>
+            <p class="text-muted mb-0">Submit queries, follow the conversation and reopen an answer that did not help.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-soft card-hover p-4 h-100">
+            <div class="icon-bubble bubble-teal mb-3"><i class="bi bi-headset"></i></div>
+            <h2 class="h5">For staff</h2>
+            <p class="text-muted mb-0">See your department's queries, reply to students and keep private internal notes.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-soft card-hover p-4 h-100">
+            <div class="icon-bubble bubble-amber mb-3"><i class="bi bi-bar-chart-line"></i></div>
+            <h2 class="h5">For administrators</h2>
+            <p class="text-muted mb-0">Manage users, departments and categories, assign queries and watch the numbers.</p>
+        </div>
+    </div>
+</div>

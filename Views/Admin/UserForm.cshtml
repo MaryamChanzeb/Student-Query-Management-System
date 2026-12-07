@@ -1,0 +1,105 @@
+@model UserFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit user" : "Add user";
+}
+<div class="page-head fade-up">
+    <div>
+        <a asp-action="Users" class="back-link"><i class="bi bi-arrow-left"></i> Users</a>
+        <h1 class="page-title">@(isEdit ? "Edit user" : "Add a user")</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <form asp-action="@(isEdit ? "EditUser" : "CreateUser")" method="post" novalidate>
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Role" class="form-label"></label>
+                        @if (isEdit)
+                        {
+                            <input type="hidden" asp-for="Role" />
+                            <input type="text" class="form-control" value="@Model.Role" disabled />
+                            <div class="form-text">The role of an existing account cannot be changed.</div>
+                        }
+                        else
+                        {
+                            <select asp-for="Role" class="form-select" id="roleSelect">
+                                <option value="Staff">Staff</option>
+                                <option value="Student">Student</option>
+                                <option value="Admin">Admin</option>
+                            </select>
+                        }
+                        <span asp-validation-for="Role" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label">@(isEdit ? "New password" : "Password")</label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" placeholder="@(isEdit ? "Leave blank to keep the current one" : "At least 6 characters")" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6" id="regNoField">
+                        <label asp-for="RegistrationNo" class="form-label"></label>
+                        <input asp-for="RegistrationNo" class="form-control" placeholder="2024-BSE-001" />
+                        <span asp-validation-for="RegistrationNo" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6" id="deptField">
+                        <label asp-for="DepartmentId" class="form-label"></label>
+                        <select asp-for="DepartmentId" asp-items="Model.Departments" class="form-select">
+                            <option value="">Choose a department…</option>
+                        </select>
+                        <span asp-validation-for="DepartmentId" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">@(isEdit ? "Save changes" : "Create user")</button>
+                    <a asp-action="Users" class="btn btn-light">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Students need a registration number, staff need a department, admins need neither.
+        (function () {
+            var role = document.getElementById('roleSelect') || document.querySelector('input[name="Role"]');
+            var reg = document.getElementById('regNoField');
+            var dept = document.getElementById('deptField');
+            function update() {
+                var value = role ? role.value : '';
+                reg.style.display = value === 'Student' ? '' : 'none';
+                dept.style.display = value === 'Staff' ? '' : 'none';
+            }
+            if (role) { role.addEventListener('change', update); }
+            update();
+        })();
+    </script>
+}

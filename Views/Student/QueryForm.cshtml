@@ -1,0 +1,78 @@
+@model QueryFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit query" : "New query";
+}
+<div class="page-head fade-up">
+    <div>
+        <a asp-action="@(isEdit ? "Details" : "Index")" asp-route-id="@(isEdit ? Model.Id : (int?)null)" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
+        <h1 class="page-title">@(isEdit ? "Edit your query" : "Submit a new query")</h1>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <form asp-action="@(isEdit ? "Edit" : "Create")" method="post" novalidate>
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="Short summary, e.g. Fee challan not showing" maxlength="150" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CategoryId" class="form-label"></label>
+                    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                        <option value="0">Choose a category…</option>
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label d-block">Priority</label>
+                    <div class="prio-choice">
+                        @foreach (var p in Enum.GetValues<QueryPriority>())
+                        {
+                            <input type="radio" name="Priority" id="prio-@p" value="@p" checked="@(Model.Priority == p)" />
+                            <label for="prio-@p" class="@p.CssClass()"><i class="bi @p.Icon()"></i>@p</label>
+                        }
+                    </div>
+                    <span asp-validation-for="Priority" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" rows="6" class="form-control" maxlength="2000" data-counter="#desc-count"
+                              placeholder="Explain your problem with as much detail as you can (course, dates, amounts…)"></textarea>
+                    <div class="d-flex justify-content-between">
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                        <span class="small text-muted ms-auto" id="desc-count"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4"><i class="bi bi-send me-1"></i>@(isEdit ? "Save changes" : "Submit query")</button>
+                    <a asp-action="@(isEdit ? "Details" : "Index")" asp-route-id="@(isEdit ? Model.Id : (int?)null)" class="btn btn-light">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-soft p-3 p-md-4 tips fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Tips for a quick answer</h2>
+            <ul class="list-unstyled mb-0">
+                <li><i class="bi bi-1-circle"></i> Pick the category closest to your problem.</li>
+                <li><i class="bi bi-2-circle"></i> Mention your course or semester if it matters.</li>
+                <li><i class="bi bi-3-circle"></i> Use <strong>High</strong> priority only when there is a deadline.</li>
+                <li><i class="bi bi-4-circle"></i> You can edit or delete the query until a department picks it up.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

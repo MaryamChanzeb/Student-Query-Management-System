@@ -1,0 +1,83 @@
+@model QueryDetailsViewModel
+@{
+    ViewData["Title"] = "Query #" + Model.Id;
+    ViewData["ShowInternal"] = false;
+    ViewData["SubmitLabel"] = "Send follow-up";
+    ViewData["Placeholder"] = "Add more details or ask a follow-up question…";
+}
+<div class="page-head fade-up">
+    <div>
+        <a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> My queries</a>
+        <h1 class="page-title">@Model.Title</h1>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <partial name="_StatusBadge" model="Model.Status" />
+            <partial name="_PriorityBadge" model="Model.Priority" />
+            <span class="text-muted small">#@Model.Id · submitted @Model.CreatedOn.TimeAgo()</span>
+        </div>
+    </div>
+    @if (Model.CanEdit)
+    {
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Delete this query? This cannot be undone.">
+                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+            </form>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <partial name="_Conversation" model="Model" />
+
+            <hr class="my-4" />
+            @if (Model.CanReply)
+            {
+                <partial name="_ReplyForm" model="Model.Reply" />
+            }
+            else
+            {
+                <div class="closed-note"><i class="bi bi-lock me-2"></i>This query is closed. You can submit a new query if you still need help.</div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card-soft p-3 p-md-4 mb-3 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Progress</h2>
+            <partial name="_StatusTracker" model="Model.Status" />
+        </div>
+
+        <div class="card-soft p-3 p-md-4 mb-3 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Details</h2>
+            <partial name="_QueryInfo" model="Model" />
+        </div>
+
+        @if (Model.Status == QueryStatus.Resolved)
+        {
+            <div class="card-soft p-3 p-md-4 resolved-card fade-up">
+                <h2 class="h6 mb-1"><i class="bi bi-check2-circle me-1"></i>Did this solve your problem?</h2>
+                <p class="small text-muted">Close the query if you are happy with the answer.@(Model.CanReopen ? " If not, you can reopen it once." : " It was already reopened once, so it can only be closed now.")</p>
+
+                <form asp-action="Close" asp-route-id="@Model.Id" method="post" class="mb-3" data-confirm="Close this query? You will not be able to add more messages.">
+                    <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-lg me-1"></i>Yes, close the query</button>
+                </form>
+
+                @if (Model.CanReopen)
+                {
+                    <form asp-action="Reopen" method="post">
+                        <input type="hidden" name="QueryId" value="@Model.Id" />
+                        <label for="reopenMessage" class="form-label small mb-1">No, reopen it because…</label>
+                        <textarea id="reopenMessage" name="Message" rows="2" class="form-control mb-2" maxlength="500" required placeholder="What is still not solved?"></textarea>
+                        <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-arrow-counterclockwise me-1"></i>Reopen query</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

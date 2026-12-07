@@ -1,0 +1,18 @@
+@model QueryDetailsViewModel
+@{
+    var showStudent = Model.ViewerRole != Roles.Student;
+}
+<dl class="info-list mb-0">
+    @if (showStudent)
+    {
+        <div><dt>Student</dt><dd>@Model.StudentName @if (!string.IsNullOrEmpty(Model.StudentRegNo)) {<span class="text-muted">· @Model.StudentRegNo</span>}</dd></div>
+    }
+    <div><dt>Category</dt><dd>@Model.CategoryName</dd></div>
+    <div><dt>Department</dt><dd>@(Model.DepartmentName ?? "Waiting for assignment")</dd></div>
+    <div><dt>Handled by</dt><dd>@(Model.AssignedStaffName ?? "Not picked up yet")</dd></div>
+    <div><dt>Created</dt><dd>@Model.CreatedOn.ToString("dd MMM yyyy, hh:mm tt")</dd></div>
+    @if (Model.ReopenCount > 0)
+    {
+        <div><dt>Reopened</dt><dd>@Model.ReopenCount time</dd></div>
+    }
+</dl>
