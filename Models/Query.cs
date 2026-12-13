@@ -34,4 +34,6 @@ public class Query
     public AppUser? AssignedStaff { get; set; }
 
     public ICollection<QueryResponse> Responses { get; set; } = new List<QueryResponse>();
+    public ICollection<QueryAttachment> Attachments { get; set; } = new List<QueryAttachment>();
+    public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
 }

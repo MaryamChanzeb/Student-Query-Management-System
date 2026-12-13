@@ -43,6 +43,83 @@
     </div>
 </div>
 
+@* ---------- Bonus: real charts (SVG drawn on the server, so they also work offline) ---------- *@
+@{
+    var donutTotal = Model.StatusCounts.Sum(s => s.Count);
+    double donutStart = 0;
+
+    var days = Model.DailyCounts;
+    var maxDay = Math.Max(4, days.Count == 0 ? 0 : days.Max(d => d.Count));
+    const double chartW = 420, chartH = 170, padLeft = 30, padRight = 10, padTop = 14, padBottom = 26;
+    double plotW = chartW - padLeft - padRight, plotH = chartH - padTop - padBottom;
+    double X(int i) => padLeft + plotW * i / Math.Max(1, days.Count - 1);
+    double Y(int c) => padTop + plotH * (1 - (double)c / maxDay);
+    var linePoints = string.Join(" ", days.Select((d, i) => X(i).Num() + "," + Y(d.Count).Num()));
+    var areaPoints = days.Count == 0 ? "" : X(0).Num() + "," + (padTop + plotH).Num() + " " + linePoints + " " + X(days.Count - 1).Num() + "," + (padTop + plotH).Num();
+}
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="card-soft p-3 p-md-4 h-100 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Status overview</h2>
+            <div class="donut-wrap">
+                <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="Doughnut chart of queries per status">
+                    <circle class="donut-ring" cx="21" cy="21" r="15.9155" fill="none" stroke-width="5"></circle>
+                    @if (donutTotal > 0)
+                    {
+                        @foreach (var s in Model.StatusCounts.Where(x => x.Count > 0))
+                        {
+                            var share = 100.0 * s.Count / donutTotal;
+                            <circle class="donut-seg seg-@s.Status.ToString().ToLowerInvariant()" cx="21" cy="21" r="15.9155" fill="none" stroke-width="5"
+                                    stroke-dasharray="@share.Num() @((100 - share).Num())" stroke-dashoffset="@((25 - donutStart).Num())">
+                                <title>@s.Status.Label(): @s.Count (@Math.Round(share)%)</title>
+                            </circle>
+                            donutStart += share;
+                        }
+                    }
+                    <text x="21" y="21.6" text-anchor="middle" class="donut-total">@donutTotal</text>
+                    <text x="21" y="26.4" text-anchor="middle" class="donut-sub">queries</text>
+                </svg>
+                <ul class="donut-legend list-unstyled mb-0">
+                    @foreach (var s in Model.StatusCounts)
+                    {
+                        <li>
+                            <span class="legend-dot fill-@s.Status.ToString().ToLowerInvariant()"></span>
+                            <span class="flex-grow-1">@s.Status.Label()</span>
+                            <strong>@s.Count</strong>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card-soft p-3 p-md-4 h-100 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Queries submitted per day <span class="text-lowercase">(last 14 days)</span></h2>
+            <svg viewBox="0 0 420 170" class="line-chart" role="img" aria-label="Line chart of queries submitted per day">
+                @foreach (var tick in new double[] { 0, maxDay / 2.0, maxDay })
+                {
+                    var ty = padTop + plotH * (1 - tick / maxDay);
+                    <line class="grid-line" x1="@padLeft.Num()" x2="@((chartW - padRight).Num())" y1="@ty.Num()" y2="@ty.Num()"></line>
+                    @* Razor reserves the <text> tag inside code blocks, so SVG labels are written with Html.Raw (numbers only, no user data). *@
+                    @Html.Raw($"<text class=\"axis-text\" x=\"{(padLeft - 6).Num()}\" y=\"{(ty + 3).Num()}\" text-anchor=\"end\">{Math.Round(tick, 1).Num()}</text>")
+                }
+                <polygon class="line-area" points="@areaPoints"></polygon>
+                <polyline class="line-path" points="@linePoints" fill="none"></polyline>
+                @for (var i = 0; i < days.Count; i++)
+                {
+                    <circle class="line-dot" cx="@X(i).Num()" cy="@Y(days[i].Count).Num()" r="3.2">
+                        <title>@days[i].Date.ToString("dd MMM yyyy"): @days[i].Count</title>
+                    </circle>
+                    @if (i % 3 == 1)
+                    {
+                        @Html.Raw($"<text class=\"axis-text\" x=\"{X(i).Num()}\" y=\"{(chartH - 8).Num()}\" text-anchor=\"middle\">{days[i].Date.ToString("dd MMM", System.Globalization.CultureInfo.InvariantCulture)}</text>")
+                    }
+                }
+            </svg>
+        </div>
+    </div>
+</div>
+
 <div class="row g-3 mb-4">
     <div class="col-lg-6">
         <div class="card-soft p-3 p-md-4 h-100 fade-up">

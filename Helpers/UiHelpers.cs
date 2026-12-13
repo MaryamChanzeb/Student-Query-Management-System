@@ -1,3 +1,4 @@
+using System.Globalization;
 using SqmsApp.Models;
 
 namespace SqmsApp.Helpers;
@@ -52,4 +53,22 @@ public static class UiHelpers
         if (span.TotalDays < 7) return $"{(int)span.TotalDays} d ago";
         return date.ToString("dd MMM yyyy");
     }
+
+    /// <summary>Number for SVG attributes: always a dot as decimal separator, whatever the computer's language is.</summary>
+    public static string Num(this double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    public static string FileSize(this long bytes)
+    {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024.0).ToString("0.#", CultureInfo.InvariantCulture) + " KB";
+        return (bytes / 1024.0 / 1024.0).ToString("0.#", CultureInfo.InvariantCulture) + " MB";
+    }
+
+    public static string FileIcon(string fileName) => Path.GetExtension(fileName).ToLowerInvariant() switch
+    {
+        ".pdf"            => "bi-file-earmark-pdf",
+        ".png" or ".jpg" or ".jpeg" => "bi-file-earmark-image",
+        ".docx"           => "bi-file-earmark-word",
+        _                 => "bi-file-earmark-text"
+    };
 }

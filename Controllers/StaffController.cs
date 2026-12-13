@@ -13,11 +13,13 @@ public class StaffController : AppController
 {
     private readonly ApplicationDbContext _db;
     private readonly QueryDetailsBuilder _detailsBuilder;
+    private readonly NotificationService _notifications;
 
-    public StaffController(ApplicationDbContext db, QueryDetailsBuilder detailsBuilder)
+    public StaffController(ApplicationDbContext db, QueryDetailsBuilder detailsBuilder, NotificationService notifications)
     {
         _db = db;
         _detailsBuilder = detailsBuilder;
+        _notifications = notifications;
     }
 
     // ---------- Home page: open count + filtered list of my department's queries ----------
@@ -93,6 +95,7 @@ public class StaffController : AppController
         }
 
         var staffId = CurrentUserId;
+        var statusBefore = query.Status;
 
         _db.QueryResponses.Add(new QueryResponse
         {
@@ -113,6 +116,13 @@ public class StaffController : AppController
         if (!model.IsInternalNote && query.Status == QueryStatus.Assigned)
         {
             query.Status = QueryStatus.InProgress;
+        }
+
+        // Bonus (notifications): internal notes stay private, so only real replies notify the student.
+        if (!model.IsInternalNote)
+        {
+            await _notifications.MessageAddedAsync(query, staffId, actorIsStudent: false);
+            await _notifications.StatusChangedAsync(query, statusBefore, staffId);
         }
 
         await _db.SaveChangesAsync();
@@ -147,11 +157,14 @@ public class StaffController : AppController
             return RedirectToAction(nameof(Details), new { id = model.QueryId });
         }
 
+        var statusBeforeUpdate = query.Status;
         query.Status = model.Status;
         if (!query.AssignedStaffId.HasValue)
         {
             query.AssignedStaffId = CurrentUserId;
         }
+
+        await _notifications.StatusChangedAsync(query, statusBeforeUpdate, CurrentUserId);
         await _db.SaveChangesAsync();
 
         TempData["Success"] = $"Status changed to {(model.Status == QueryStatus.InProgress ? "In Progress" : "Resolved")}.";
@@ -190,6 +203,7 @@ public class StaffController : AppController
         if (vm == null) return null;
 
         vm.CanReply = vm.Status != QueryStatus.Closed;
+        vm.CanAttach = vm.Status != QueryStatus.Closed;
         vm.CanChangeStatus = vm.Status != QueryStatus.Closed && vm.Status != QueryStatus.Submitted;
         return vm;
     }

@@ -26,6 +26,10 @@ public class QueryFormViewModel
 
     // Only used to fill the dropdown, never posted back.
     public IEnumerable<SelectListItem> Categories { get; set; } = new List<SelectListItem>();
+
+    /// <summary>Bonus: optional file attached while submitting. Checked by AttachmentService (size, type, content).</summary>
+    [Display(Name = "Attachment (optional)")]
+    public IFormFile? Attachment { get; set; }
 }
 
 /// <summary>One row in any list of queries (student, staff and admin pages).</summary>
@@ -88,6 +92,7 @@ public class QueryDetailsViewModel
     public string ViewerRole { get; set; } = string.Empty;
 
     public List<MessageViewModel> Messages { get; set; } = new();
+    public List<AttachmentViewModel> Attachments { get; set; } = new();
     public ReplyViewModel Reply { get; set; } = new();
 
     // What the current user is allowed to do on this page (set by the controller).
@@ -97,4 +102,19 @@ public class QueryDetailsViewModel
     public bool CanClose { get; set; }
     public bool CanChangeStatus { get; set; }
     public bool CanAssign { get; set; }
+
+    /// <summary>Bonus: may the viewer add attachments? (student and staff, while the query is not Closed)</summary>
+    public bool CanAttach { get; set; }
+}
+
+/// <summary>Bonus: one attached file shown on the query page.</summary>
+public class AttachmentViewModel
+{
+    public int Id { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public int UploadedById { get; set; }
+    public string UploadedByName { get; set; } = string.Empty;
+    public string UploadedByRole { get; set; } = string.Empty;
+    public DateTime UploadedOn { get; set; }
 }

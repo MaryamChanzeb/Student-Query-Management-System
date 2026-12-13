@@ -1,0 +1,44 @@
+@model NotificationListViewModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+<div class="page-head fade-up">
+    <div>
+        <h1 class="page-title">Notifications</h1>
+        <p class="text-muted mb-0">@(Model.UnreadCount == 0 ? "You are all caught up." : Model.UnreadCount + " unread")</p>
+    </div>
+    @if (Model.UnreadCount > 0)
+    {
+        <form asp-action="MarkAllRead" method="post">
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-check2-all me-1"></i>Mark all as read</button>
+        </form>
+    }
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="empty card-soft fade-up">
+        <div class="empty-icon"><i class="bi bi-bell"></i></div>
+        <h2 class="h5">No notifications yet</h2>
+        <p class="text-muted mb-0">You will be told here when a query changes status or gets a new reply.</p>
+    </div>
+}
+else
+{
+    <div class="card-soft overflow-hidden fade-up">
+        @foreach (var n in Model.Items)
+        {
+            <a asp-action="Open" asp-route-id="@n.Id" class="note-row @(n.IsRead ? "" : "unread")">
+                <span class="note-icon"><i class="bi @(n.IsRead ? "bi-envelope-open" : "bi-envelope-fill")"></i></span>
+                <span class="flex-grow-1">
+                    <span class="d-block">@n.Message</span>
+                    <small class="text-muted">@n.CreatedOn.ToString("dd MMM yyyy, hh:mm tt") · @n.CreatedOn.TimeAgo()</small>
+                </span>
+                @if (!n.IsRead)
+                {
+                    <span class="pill status-assigned">New</span>
+                }
+            </a>
+        }
+    </div>
+}

@@ -1,0 +1,46 @@
+@model QueryDetailsViewModel
+@inject SqmsApp.Services.AttachmentService AttachmentRules
+@{
+    var myId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+<div class="card-soft p-3 p-md-4 mb-3 fade-up">
+    <h2 class="h6 text-uppercase text-muted mb-3"><i class="bi bi-paperclip me-1"></i>Attachments <span class="text-muted">(@Model.Attachments.Count)</span></h2>
+
+    @if (!Model.Attachments.Any())
+    {
+        <p class="small text-muted mb-2">No files attached.</p>
+    }
+    else
+    {
+        <ul class="file-list list-unstyled mb-3">
+            @foreach (var a in Model.Attachments)
+            {
+                <li>
+                    <i class="bi @UiHelpers.FileIcon(a.FileName) file-icon"></i>
+                    <div class="min-w-0 flex-grow-1">
+                        <a asp-controller="Attachments" asp-action="Download" asp-route-id="@a.Id" class="file-name">@a.FileName</a>
+                        <div class="small text-muted">@a.SizeBytes.FileSize() · @a.UploadedByName (@a.UploadedByRole)</div>
+                    </div>
+                    @if (Model.CanAttach && a.UploadedById.ToString() == myId)
+                    {
+                        <form asp-controller="Attachments" asp-action="Delete" asp-route-id="@a.Id" method="post" data-confirm="Remove this file?">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove file"><i class="bi bi-x-lg"></i></button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Model.CanAttach)
+    {
+        <form asp-controller="Attachments" asp-action="Upload" method="post" enctype="multipart/form-data" class="upload-form">
+            <input type="hidden" name="queryId" value="@Model.Id" />
+            <input type="file" name="file" class="form-control form-control-sm mb-2" accept="@AttachmentRules.AcceptAttribute" required />
+            <div class="d-flex justify-content-between align-items-center gap-2">
+                <small class="text-muted">@AttachmentRules.Hint</small>
+                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-upload me-1"></i>Upload</button>
+            </div>
+        </form>
+    }
+</div>

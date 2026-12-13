@@ -1,0 +1,72 @@
+@model FaqsPageViewModel
+@{
+    ViewData["Title"] = "FAQs";
+}
+<div class="page-head fade-up">
+    <div>
+        <h1 class="page-title">Frequently asked questions</h1>
+        <p class="text-muted mb-0">Shown on the FAQ page, and suggested to students while they type a query title.</p>
+    </div>
+    <a asp-controller="Faq" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i>Open public FAQ page</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card-soft table-card fade-up">
+            <div class="table-responsive">
+                <table class="table table-modern align-middle mb-0">
+                    <thead><tr><th>Question</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                        @foreach (var f in Model.Faqs)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@f.Question</div>
+                                    <div class="small text-muted text-truncate-2">@f.Answer</div>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="EditFaq" asp-route-id="@f.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                                    <form asp-action="DeleteFaq" asp-route-id="@f.Id" method="post" class="d-inline" data-confirm="Delete this FAQ?">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Faqs.Any())
+                        {
+                            <tr><td colspan="2" class="text-center text-muted py-4">No FAQs yet. Add the first one.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <h2 class="h6 text-uppercase text-muted mb-3">Add a FAQ</h2>
+            <form asp-action="CreateFaq" method="post" novalidate>
+                <div class="mb-3">
+                    <label asp-for="Form.Question" class="form-label"></label>
+                    <input asp-for="Form.Question" class="form-control" />
+                    <span asp-validation-for="Form.Question" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Form.Answer" class="form-label"></label>
+                    <textarea asp-for="Form.Answer" rows="5" class="form-control"></textarea>
+                    <span asp-validation-for="Form.Answer" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Form.Keywords" class="form-label"></label>
+                    <input asp-for="Form.Keywords" class="form-control" placeholder="e.g. challan voucher installment" />
+                    <span asp-validation-for="Form.Keywords" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg me-1"></i>Add FAQ</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

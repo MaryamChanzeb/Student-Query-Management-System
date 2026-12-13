@@ -36,10 +36,12 @@
                     {
                         <li class="nav-item"><a class="nav-link @Active("Student", "Index", "Details", "Edit")" asp-controller="Student" asp-action="Index"><i class="bi bi-inbox me-1"></i>My Queries</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Student", "Create")" asp-controller="Student" asp-action="Create"><i class="bi bi-plus-circle me-1"></i>New Query</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Faq")" asp-controller="Faq" asp-action="Index"><i class="bi bi-question-circle me-1"></i>FAQ</a></li>
                     }
                     @if (isAuth && role == Roles.Staff)
                     {
                         <li class="nav-item"><a class="nav-link @Active("Staff")" asp-controller="Staff" asp-action="Index"><i class="bi bi-speedometer2 me-1"></i>Department Queries</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Faq")" asp-controller="Faq" asp-action="Index"><i class="bi bi-question-circle me-1"></i>FAQ</a></li>
                     }
                     @if (isAuth && role == Roles.Admin)
                     {
@@ -48,12 +50,18 @@
                         <li class="nav-item"><a class="nav-link @Active("Admin", "Users", "CreateUser", "EditUser")" asp-controller="Admin" asp-action="Users"><i class="bi bi-people me-1"></i>Users</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Admin", "Departments", "EditDepartment")" asp-controller="Admin" asp-action="Departments"><i class="bi bi-building me-1"></i>Departments</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Admin", "Categories", "EditCategory")" asp-controller="Admin" asp-action="Categories"><i class="bi bi-tags me-1"></i>Categories</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Admin", "Faqs", "EditFaq")" asp-controller="Admin" asp-action="Faqs"><i class="bi bi-question-circle me-1"></i>FAQs</a></li>
+                    }
+                    @if (!isAuth)
+                    {
+                        <li class="nav-item"><a class="nav-link @Active("Faq")" asp-controller="Faq" asp-action="Index"><i class="bi bi-question-circle me-1"></i>FAQ</a></li>
                     }
                 </ul>
 
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
                     @if (isAuth)
                     {
+                        @await Component.InvokeAsync("NotificationBell")
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle user-chip d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span class="avatar avatar-sm">@UiHelpers.Initials(fullName)</span>
