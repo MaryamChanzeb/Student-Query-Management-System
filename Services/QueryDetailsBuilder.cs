@@ -62,6 +62,23 @@ public class QueryDetailsBuilder
             })
             .ToListAsync();
 
+        // Bonus: attached files (everyone who may open the query may also download them).
+        vm.Attachments = await _db.QueryAttachments
+            .AsNoTracking()
+            .Where(a => a.QueryId == queryId)
+            .OrderBy(a => a.UploadedOn).ThenBy(a => a.Id)
+            .Select(a => new AttachmentViewModel
+            {
+                Id = a.Id,
+                FileName = a.OriginalFileName,
+                SizeBytes = a.SizeBytes,
+                UploadedById = a.UploadedById,
+                UploadedByName = a.UploadedBy.FullName,
+                UploadedByRole = a.UploadedBy.Role,
+                UploadedOn = a.UploadedOn
+            })
+            .ToListAsync();
+
         vm.Reply.QueryId = queryId;
         return vm;
     }

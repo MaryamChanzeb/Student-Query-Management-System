@@ -14,6 +14,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<QueryCategory> QueryCategories => Set<QueryCategory>();
     public DbSet<Query> Queries => Set<Query>();
     public DbSet<QueryResponse> QueryResponses => Set<QueryResponse>();
+    public DbSet<QueryAttachment> QueryAttachments => Set<QueryAttachment>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Faq> Faqs => Set<Faq>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,6 +65,28 @@ public class ApplicationDbContext : DbContext
 
             e.HasOne(r => r.Responder).WithMany(u => u.Responses)
              .HasForeignKey(r => r.ResponderId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ---------- Bonus tables ----------
+        modelBuilder.Entity<QueryAttachment>(e =>
+        {
+            // Deleting a query removes its attachment rows (the files are removed by AttachmentService).
+            e.HasOne(a => a.Query).WithMany(q => q.Attachments)
+             .HasForeignKey(a => a.QueryId).OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(a => a.UploadedBy).WithMany(u => u.UploadedAttachments)
+             .HasForeignKey(a => a.UploadedById).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Notification>(e =>
+        {
+            e.HasIndex(n => new { n.UserId, n.IsRead });
+
+            e.HasOne(n => n.User).WithMany(u => u.Notifications)
+             .HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne(n => n.Query).WithMany(q => q.Notifications)
+             .HasForeignKey(n => n.QueryId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

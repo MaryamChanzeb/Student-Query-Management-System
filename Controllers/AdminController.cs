@@ -17,12 +17,15 @@ public class AdminController : AppController
     private readonly ApplicationDbContext _db;
     private readonly IPasswordHasher<AppUser> _hasher;
     private readonly QueryDetailsBuilder _detailsBuilder;
+    private readonly NotificationService _notifications;
 
-    public AdminController(ApplicationDbContext db, IPasswordHasher<AppUser> hasher, QueryDetailsBuilder detailsBuilder)
+    public AdminController(ApplicationDbContext db, IPasswordHasher<AppUser> hasher,
+                           QueryDetailsBuilder detailsBuilder, NotificationService notifications)
     {
         _db = db;
         _hasher = hasher;
         _detailsBuilder = detailsBuilder;
+        _notifications = notifications;
     }
 
     // =====================================================================
@@ -37,8 +40,20 @@ public class AdminController : AppController
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync();
 
+        // Bonus (charts): queries created per day over the last 14 days, with zeros for quiet days.
+        var firstDay = DateTime.Today.AddDays(-13);
+        var recentDates = await queries
+            .Where(q => q.CreatedOn >= firstDay)
+            .Select(q => q.CreatedOn)
+            .ToListAsync();
+
         var vm = new AdminDashboardViewModel
         {
+            DailyCounts = Enumerable.Range(0, 14)
+                .Select(i => firstDay.AddDays(i))
+                .Select(day => new DailyCountViewModel { Date = day, Count = recentDates.Count(d => d.Date == day) })
+                .ToList(),
+
             TotalQueries = statusRows.Sum(r => r.Count),
             OpenQueries = statusRows.Where(r => r.Status.IsOpen()).Sum(r => r.Count),
             UnassignedQueries = await queries.CountAsync(q => q.DepartmentId == null && q.Status != QueryStatus.Closed),
@@ -411,6 +426,89 @@ public class AdminController : AppController
     }
 
     // =====================================================================
+    //  FAQ (bonus): the answers that are suggested while a student types a query title
+    // =====================================================================
+    public async Task<IActionResult> Faqs()
+    {
+        return View(await BuildFaqsPageAsync(new FaqFormViewModel()));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateFaq([Bind(Prefix = "Form")] FaqFormViewModel model)
+    {
+        var question = model.Question?.Trim() ?? string.Empty;
+
+        if (await _db.Faqs.AnyAsync(f => f.Question == question))
+        {
+            ModelState.AddModelError("Form." + nameof(model.Question), "This question is already in the FAQ.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View("Faqs", await BuildFaqsPageAsync(model));
+        }
+
+        _db.Faqs.Add(new Faq
+        {
+            Question = question,
+            Answer = model.Answer.Trim(),
+            Keywords = string.IsNullOrWhiteSpace(model.Keywords) ? null : model.Keywords.Trim()
+        });
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = "FAQ added.";
+        return RedirectToAction(nameof(Faqs));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditFaq(int id)
+    {
+        var faq = await _db.Faqs.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id);
+        if (faq == null) return NotFound();
+
+        return View(new FaqFormViewModel { Id = faq.Id, Question = faq.Question, Answer = faq.Answer, Keywords = faq.Keywords });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditFaq(FaqFormViewModel model)
+    {
+        var faq = await _db.Faqs.FirstOrDefaultAsync(f => f.Id == model.Id);
+        if (faq == null) return NotFound();
+
+        var question = model.Question?.Trim() ?? string.Empty;
+        if (await _db.Faqs.AnyAsync(f => f.Question == question && f.Id != model.Id))
+        {
+            ModelState.AddModelError(nameof(model.Question), "Another FAQ already uses this question.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        faq.Question = question;
+        faq.Answer = model.Answer.Trim();
+        faq.Keywords = string.IsNullOrWhiteSpace(model.Keywords) ? null : model.Keywords.Trim();
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = "FAQ updated.";
+        return RedirectToAction(nameof(Faqs));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteFaq(int id)
+    {
+        var faq = await _db.Faqs.FirstOrDefaultAsync(f => f.Id == id);
+        if (faq == null) return NotFound();
+
+        _db.Faqs.Remove(faq);
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = "FAQ deleted.";
+        return RedirectToAction(nameof(Faqs));
+    }
+
+    // =====================================================================
     //  All queries, assign / reassign, close
     // =====================================================================
     public async Task<IActionResult> Queries(QueryStatus? status, int? departmentId, string? search)
@@ -470,7 +568,11 @@ public class AdminController : AppController
             return RedirectToAction(nameof(QueryDetails), new { id = model.QueryId });
         }
 
-        if (!await _db.Departments.AnyAsync(d => d.Id == model.DepartmentId))
+        var departmentName = await _db.Departments.AsNoTracking()
+            .Where(d => d.Id == model.DepartmentId)
+            .Select(d => d.Name)
+            .FirstOrDefaultAsync();
+        if (departmentName == null)
         {
             TempData["Error"] = "That department does not exist.";
             return RedirectToAction(nameof(QueryDetails), new { id = model.QueryId });
@@ -489,6 +591,7 @@ public class AdminController : AppController
         }
 
         var departmentChanged = query.DepartmentId != model.DepartmentId;
+        var staffChanged = query.AssignedStaffId != model.AssignedStaffId;
 
         query.DepartmentId = model.DepartmentId;
         query.AssignedStaffId = model.AssignedStaffId;
@@ -497,6 +600,12 @@ public class AdminController : AppController
         if (query.Status == QueryStatus.Submitted || (departmentChanged && query.Status == QueryStatus.InProgress))
         {
             query.Status = QueryStatus.Assigned;
+        }
+
+        // Bonus (notifications): the student and the department staff are told about a new assignment.
+        if (departmentChanged || staffChanged)
+        {
+            await _notifications.AssignedAsync(query, departmentName, CurrentUserId);
         }
 
         await _db.SaveChangesAsync();
@@ -517,7 +626,9 @@ public class AdminController : AppController
             return RedirectToAction(nameof(QueryDetails), new { id });
         }
 
+        var statusBefore = query.Status;
         query.Status = QueryStatus.Closed;
+        await _notifications.StatusChangedAsync(query, statusBefore, CurrentUserId);
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "The query has been closed.";
@@ -595,6 +706,18 @@ public class AdminController : AppController
                     StaffCount = d.Users.Count(u => u.Role == Roles.Staff),
                     QueryCount = d.Queries.Count
                 })
+                .ToListAsync()
+        };
+    }
+
+    private async Task<FaqsPageViewModel> BuildFaqsPageAsync(FaqFormViewModel form)
+    {
+        return new FaqsPageViewModel
+        {
+            Form = form,
+            Faqs = await _db.Faqs.AsNoTracking()
+                .OrderBy(f => f.Id)
+                .Select(f => new FaqItemViewModel { Id = f.Id, Question = f.Question, Answer = f.Answer })
                 .ToListAsync()
         };
     }

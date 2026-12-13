@@ -1,0 +1,41 @@
+@model FaqFormViewModel
+@{
+    ViewData["Title"] = "Edit FAQ";
+}
+<div class="page-head fade-up">
+    <div>
+        <a asp-action="Faqs" class="back-link"><i class="bi bi-arrow-left"></i> FAQs</a>
+        <h1 class="page-title">Edit FAQ</h1>
+    </div>
+</div>
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card-soft p-3 p-md-4 fade-up">
+            <form asp-action="EditFaq" method="post" novalidate>
+                <input type="hidden" asp-for="Id" />
+                <div class="mb-3">
+                    <label asp-for="Question" class="form-label"></label>
+                    <input asp-for="Question" class="form-control" />
+                    <span asp-validation-for="Question" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Answer" class="form-label"></label>
+                    <textarea asp-for="Answer" rows="6" class="form-control"></textarea>
+                    <span asp-validation-for="Answer" class="text-danger small"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Keywords" class="form-label"></label>
+                    <input asp-for="Keywords" class="form-control" />
+                    <span asp-validation-for="Keywords" class="text-danger small"></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">Save changes</button>
+                    <a asp-action="Faqs" class="btn btn-light">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,84 @@
+@model FaqPageViewModel
+@{
+    ViewData["Title"] = "FAQ";
+    var isStudent = User.IsInRole(Roles.Student);
+}
+<div class="page-head fade-up">
+    <div>
+        <h1 class="page-title">Frequently asked questions</h1>
+        <p class="text-muted mb-0">Check here first: your answer may already be waiting.</p>
+    </div>
+</div>
+
+<div class="card-soft filter-bar mb-3 fade-up">
+    <form asp-action="Index" method="get" class="row g-2 align-items-center">
+        <div class="col">
+            <div class="input-icon">
+                <i class="bi bi-search"></i>
+                <input type="search" name="q" value="@Model.Search" class="form-control" placeholder="Search the FAQ, e.g. challan, transcript, hostel…" />
+            </div>
+        </div>
+        <div class="col-auto d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Search</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a asp-action="Index" class="btn btn-light">Clear</a>
+            }
+        </div>
+    </form>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="empty card-soft fade-up">
+        <div class="empty-icon"><i class="bi bi-question-circle"></i></div>
+        <h2 class="h5">No answer found</h2>
+        <p class="text-muted">Nothing in the FAQ matches your search. You can ask the university directly.</p>
+        @if (isStudent)
+        {
+            <a asp-controller="Student" asp-action="Create" class="btn btn-primary">Submit a query</a>
+        }
+        else if (User.Identity?.IsAuthenticated != true)
+        {
+            <a asp-controller="Account" asp-action="Login" class="btn btn-primary">Sign in to submit a query</a>
+        }
+    </div>
+}
+else
+{
+    <div class="accordion faq-accordion fade-up" id="faqList">
+        @foreach (var f in Model.Items)
+        {
+            <div class="accordion-item" id="faq-@f.Id">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-body-@f.Id" aria-expanded="false" aria-controls="faq-body-@f.Id">
+                        @f.Question
+                    </button>
+                </h2>
+                <div id="faq-body-@f.Id" class="accordion-collapse collapse" data-bs-parent="#faqList">
+                    <div class="accordion-body">@f.Answer</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (isStudent)
+    {
+        <p class="text-muted small mt-3">Did not find what you need? <a asp-controller="Student" asp-action="Create">Submit a query</a>.</p>
+    }
+}
+
+@section Scripts {
+    <script>
+        // A link like /Faq#faq-3 (from the suggestion box) opens that answer straight away.
+        (function () {
+            var id = window.location.hash;
+            if (!id || id.indexOf('#faq-') !== 0) { return; }
+            var item = document.querySelector(id);
+            if (!item) { return; }
+            var panel = item.querySelector('.accordion-collapse');
+            if (panel && window.bootstrap) { bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }).show(); }
+            item.scrollIntoView({ block: 'center' });
+        })();
+    </script>
+}

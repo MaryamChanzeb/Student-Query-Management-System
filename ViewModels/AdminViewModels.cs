@@ -18,6 +18,13 @@ public class DepartmentCountViewModel
     public int Open { get; set; }
 }
 
+/// <summary>Bonus chart: number of queries created on one day.</summary>
+public class DailyCountViewModel
+{
+    public DateTime Date { get; set; }
+    public int Count { get; set; }
+}
+
 public class AdminDashboardViewModel
 {
     public int TotalQueries { get; set; }
@@ -27,6 +34,7 @@ public class AdminDashboardViewModel
     public int StaffCount { get; set; }
     public List<StatusCountViewModel> StatusCounts { get; set; } = new();
     public List<DepartmentCountViewModel> DepartmentCounts { get; set; } = new();
+    public List<DailyCountViewModel> DailyCounts { get; set; } = new();
     public List<QueryListItemViewModel> RecentQueries { get; set; } = new();
 }
 

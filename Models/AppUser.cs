@@ -32,4 +32,6 @@ public class AppUser
     public ICollection<Query> SubmittedQueries { get; set; } = new List<Query>();
     public ICollection<Query> AssignedQueries { get; set; } = new List<Query>();
     public ICollection<QueryResponse> Responses { get; set; } = new List<QueryResponse>();
+    public ICollection<QueryAttachment> UploadedAttachments { get; set; } = new List<QueryAttachment>();
+    public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
 }

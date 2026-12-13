@@ -14,11 +14,16 @@ public class StudentController : AppController
 {
     private readonly ApplicationDbContext _db;
     private readonly QueryDetailsBuilder _detailsBuilder;
+    private readonly AttachmentService _attachments;
+    private readonly NotificationService _notifications;
 
-    public StudentController(ApplicationDbContext db, QueryDetailsBuilder detailsBuilder)
+    public StudentController(ApplicationDbContext db, QueryDetailsBuilder detailsBuilder,
+                             AttachmentService attachments, NotificationService notifications)
     {
         _db = db;
         _detailsBuilder = detailsBuilder;
+        _attachments = attachments;
+        _notifications = notifications;
     }
 
     // ---------- My queries ----------
@@ -57,10 +62,20 @@ public class StudentController : AppController
         return View("QueryForm", vm);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(5_000_000)]
     public async Task<IActionResult> Create(QueryFormViewModel model)
     {
         await ValidateCategoryAsync(model);
+
+        // Bonus (attachments): check the optional file BEFORE saving, so a bad file never creates half a query.
+        if (model.Attachment != null)
+        {
+            var attachmentProblem = await _attachments.ValidateAsync(model.Attachment);
+            if (attachmentProblem != null)
+            {
+                ModelState.AddModelError(nameof(model.Attachment), attachmentProblem);
+            }
+        }
 
         if (!ModelState.IsValid)
         {
@@ -82,7 +97,21 @@ public class StudentController : AppController
         _db.Queries.Add(query);
         await _db.SaveChangesAsync();
 
+        // Bonus (notifications): tell the administrators that a new query is waiting for a department.
+        await _notifications.NewQueryAsync(query, User.Identity?.Name ?? "A student");
+        await _db.SaveChangesAsync();
+
         TempData["Success"] = "Your query has been submitted.";
+
+        if (model.Attachment != null)
+        {
+            var saveProblem = await _attachments.SaveAsync(query.Id, CurrentUserId, model.Attachment);
+            if (saveProblem != null)
+            {
+                TempData["Error"] = "The query was saved, but the file was not attached: " + saveProblem;
+            }
+        }
+
         return RedirectToAction(nameof(Details), new { id = query.Id });
     }
 
@@ -154,8 +183,13 @@ public class StudentController : AppController
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        _db.Queries.Remove(query);   // its responses are removed by cascade delete
+        // Remember the file names first: the attachment rows go away with the query (cascade delete),
+        // and then the files can be removed from disk too.
+        var storedFiles = await _attachments.GetStoredNamesAsync(id);
+
+        _db.Queries.Remove(query);   // responses, attachment rows and notifications are removed by cascade delete
         await _db.SaveChangesAsync();
+        _attachments.DeleteFiles(storedFiles);
 
         TempData["Success"] = "Query deleted.";
         return RedirectToAction(nameof(Index));
@@ -198,6 +232,9 @@ public class StudentController : AppController
             IsInternalNote = false,   // students can never write internal notes
             CreatedOn = DateTime.Now
         });
+
+        // Bonus (notifications): the staff member handling the query is told about the follow-up.
+        await _notifications.MessageAddedAsync(query, CurrentUserId, actorIsStudent: true);
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "Your message has been sent.";
@@ -229,6 +266,7 @@ public class StudentController : AppController
             return RedirectToAction(nameof(Details), new { id = model.QueryId });
         }
 
+        var statusBefore = query.Status;
         query.ReopenCount++;
         // If a staff member already handled it, it goes back to them as In Progress.
         query.Status = query.AssignedStaffId.HasValue ? QueryStatus.InProgress : QueryStatus.Assigned;
@@ -241,6 +279,8 @@ public class StudentController : AppController
             IsInternalNote = false,
             CreatedOn = DateTime.Now
         });
+
+        await _notifications.StatusChangedAsync(query, statusBefore, CurrentUserId);
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "The query has been reopened.";
@@ -260,7 +300,9 @@ public class StudentController : AppController
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        var statusBeforeClose = query.Status;
         query.Status = QueryStatus.Closed;
+        await _notifications.StatusChangedAsync(query, statusBeforeClose, CurrentUserId);
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "Thanks for confirming. The query is now closed.";
@@ -289,6 +331,7 @@ public class StudentController : AppController
         vm.CanReply = vm.Status != QueryStatus.Closed;
         vm.CanReopen = vm.Status == QueryStatus.Resolved && vm.ReopenCount < 1;
         vm.CanClose = vm.Status == QueryStatus.Resolved;
+        vm.CanAttach = vm.Status != QueryStatus.Closed;
         return vm;
     }
 
