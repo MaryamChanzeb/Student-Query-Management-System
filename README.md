@@ -1,4 +1,4 @@
-# SQMS - Student Query Management System (Assignment No. 3, MVC part + all 4 bonus ideas)
+# SQMS - Student Query Management System 
 
 ASP.NET Core MVC on **.NET 10**, Entity Framework Core 10, SQL Server database `SqmsDB`.
 Bonus ideas from the assignment (all four are done): **file attachments**, **in-app notifications** (bell), an **FAQ page that suggests answers while the student types a title**, and **charts on the administrator dashboard**. See section 9.
