@@ -10,5 +10,9 @@ public class UploadOptions
 
     public int MaxFilesPerQuery { get; set; } = 5;
 
-    public string[] AllowedExtensions { get; set; } = { ".pdf", ".png", ".jpg", ".jpeg", ".docx", ".txt" };
+    /// <summary>
+    /// The allowed types are listed only in appsettings.json. Configuration binding adds its values to a default
+    /// array instead of replacing it, so a default list here would show every type twice.
+    /// </summary>
+    public string[] AllowedExtensions { get; set; } = Array.Empty<string>();
 }

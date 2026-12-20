@@ -1,5 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace SqmsApp.Models;
 
+/// <summary>The JsonConverter makes the API show "InProgress" instead of 2.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum QueryStatus
 {
     Submitted,
@@ -9,6 +13,7 @@ public enum QueryStatus
     Closed
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum QueryPriority
 {
     Low,
